@@ -1,0 +1,16 @@
+# Node.js (if you have deps)
+node_modules/
+
+# Environment
+.env
+
+# Builds
+dist/
+build/
+
+# Temp/OS files
+.DS_Store
+Thumbs.db
+
+# Optional: lock files
+package-lock.json
