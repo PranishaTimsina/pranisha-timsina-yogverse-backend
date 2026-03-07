@@ -11,8 +11,13 @@ router.put('/reschedule/:id', authMiddleware, bookingController.rescheduleBookin
 router.get('/count/:class_id', bookingController.getClassBookingsCount);
 
 router.get('/admin', authMiddleware, (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
-  bookingController.getAllBookings(req, res);
+    if (req.user.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
+    bookingController.getAllBookings(req, res);
+});
+
+router.put('/mark-paid/:id', authMiddleware, (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ msg: 'Admin only' });
+    bookingController.markPaid(req, res);
 });
 
 module.exports = router;

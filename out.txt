@@ -1,0 +1,30 @@
+node:internal/modules/cjs/loader:1247
+  throw err;
+  ^
+
+Error: Cannot find module 'btoa'
+Require stack:
+- D:\FYPYOGVERSE\backend\services\zoomService.js
+- D:\FYPYOGVERSE\backend\controllers\bookingController.js
+- D:\FYPYOGVERSE\backend\routes\bookingRoutes.js
+- D:\FYPYOGVERSE\backend\server.js
+    at Function._resolveFilename (node:internal/modules/cjs/loader:1244:15)
+    at Function._load (node:internal/modules/cjs/loader:1070:27)
+    at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:217:24)
+    at Module.require (node:internal/modules/cjs/loader:1335:12)
+    at require (node:internal/modules/helpers:136:16)
+    at Object.<anonymous> (D:\FYPYOGVERSE\backend\services\zoomService.js:2:14)
+    at Module._compile (node:internal/modules/cjs/loader:1562:14)
+    at Object..js (node:internal/modules/cjs/loader:1699:10)
+    at Module.load (node:internal/modules/cjs/loader:1313:32) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'D:\\FYPYOGVERSE\\backend\\services\\zoomService.js',
+    'D:\\FYPYOGVERSE\\backend\\controllers\\bookingController.js',
+    'D:\\FYPYOGVERSE\\backend\\routes\\bookingRoutes.js',
+    'D:\\FYPYOGVERSE\\backend\\server.js'
+  ]
+}
+
+Node.js v22.13.0

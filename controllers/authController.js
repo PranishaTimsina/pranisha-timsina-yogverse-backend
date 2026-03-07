@@ -4,7 +4,6 @@ const jwt = require('jsonwebtoken');
 
 exports.register = async (req, res) => {
   const { email, password, role, name } = req.body;
-  console.log('Register request received:', { email, role, name });
 
   if (!email || !password || !role) {
     return res.status(400).json({ msg: 'Missing required fields' });
@@ -17,7 +16,6 @@ exports.register = async (req, res) => {
 
   try {
     const hashedPw = await bcrypt.hash(password, 10);
-    console.log('Password hashed successfully');
 
     const result = await pool.query(
       'INSERT INTO users (email, password, role, name) VALUES ($1, $2, $3, $4) RETURNING id',
@@ -25,10 +23,7 @@ exports.register = async (req, res) => {
     );
 
     const userId = result.rows[0].id;
-    console.log('User inserted, ID:', userId);
-
     const token = jwt.sign({ id: userId, role }, process.env.JWT_SECRET, { expiresIn: '1h' });
-    console.log('Token generated');
 
     res.status(201).json({ token, role, id: userId });
   } catch (err) {
@@ -49,7 +44,6 @@ exports.register = async (req, res) => {
 
 exports.login = async (req, res) => {
   const { email, password } = req.body;
-  console.log('Login attempt:', email);
 
   try {
     const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
