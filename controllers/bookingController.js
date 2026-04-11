@@ -29,7 +29,8 @@ exports.bookClass = async (req, res) => {
         const booked = parseInt(countRes.rows[0].count);
         if (booked >= classData.rows[0].max_seats) return res.status(400).json({ msg: 'Class full' });
 
-        const status = ['cod', 'esewa', 'khalti', 'phonepay'].includes(payment_method) ? 'pending' : 'completed';
+        const paymentStatus = ['cod', 'esewa', 'khalti', 'phonepay', 'paypal'].includes(payment_method) ? 'pending' : 'completed';
+        const bookingStatus = paymentStatus === 'pending' ? 'booked' : 'paid';
 
         let zoomJoinLink = classData.rows[0].zoom_meeting_link;
         let zoomMeetingId = classData.rows[0].zoom_meeting_id;
@@ -58,8 +59,8 @@ exports.bookClass = async (req, res) => {
         }
 
         await pool.query(
-            'INSERT INTO bookings (student_id, class_id, payment_method, payment_status, zoom_meeting_link, zoom_meeting_id) VALUES ($1, $2, $3, $4, $5, $6)',
-            [req.user.id, class_id, payment_method, status, zoomJoinLink, zoomMeetingId]
+            'INSERT INTO bookings (student_id, class_id, payment_method, payment_status, status, zoom_meeting_link, zoom_meeting_id) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+            [req.user.id, class_id, payment_method, paymentStatus, bookingStatus, zoomJoinLink, zoomMeetingId]
         );
 
         res.json({ msg: 'Booked successfully' });

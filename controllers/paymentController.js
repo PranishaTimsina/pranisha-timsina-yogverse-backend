@@ -52,12 +52,17 @@ exports.initiateEsewaPayment = async (req, res) => {
             return res.status(400).json({ msg: 'Payment already completed' });
         }
 
-        const amount = booking.fee || 0;
-        const transaction_uuid = `yogverse_${booking_id}_${Date.now()}`;
+        // Parse amount as a proper number (eSewa requires numeric values)
+        const amount = parseFloat(booking.fee || 0).toFixed(2);
+        const totalAmount = amount; // no extra charges
+
+        // Use a format where booking_id is unambiguously delimited: yv-<booking_id>-<timestamp>
+        const transaction_uuid = `yv-${booking_id}-${Date.now()}`;
         const product_code = 'EPAYTEST';
         const secret_key = '8gBm/:&EnhH.1/q';
 
-        const message = `total_amount=${amount},transaction_uuid=${transaction_uuid},product_code=${product_code}`;
+        // Signature: total_amount,transaction_uuid,product_code must match exactly
+        const message = `total_amount=${totalAmount},transaction_uuid=${transaction_uuid},product_code=${product_code}`;
         const hash = crypto.HmacSHA256(message, secret_key);
         const signature = crypto.enc.Base64.stringify(hash);
 
@@ -71,7 +76,7 @@ exports.initiateEsewaPayment = async (req, res) => {
             signed_field_names: 'total_amount,transaction_uuid,product_code',
             success_url: 'http://localhost:3000/api/payments/esewa/success',
             tax_amount: '0',
-            total_amount: amount,
+            total_amount: totalAmount,
             transaction_uuid: transaction_uuid
         };
 
@@ -87,46 +92,77 @@ exports.esewaSuccess = async (req, res) => {
 
     try {
         if (!data) {
-            return res.status(400).send('Invalid callback data');
+            return res.redirect('http://localhost:3000/student-dashboard.html?payment=failed');
         }
 
-        const decodedData = JSON.parse(Buffer.from(data, 'base64').toString('utf-8'));
-        const transaction_uuid = decodedData.transaction_uuid;
-        const booking_id = transaction_uuid.split('_')[1];
+        let decodedData;
+        try {
+            decodedData = JSON.parse(Buffer.from(data, 'base64').toString('utf-8'));
+        } catch (parseErr) {
+            console.error('eSewa data parse error:', parseErr);
+            return res.redirect('http://localhost:3000/student-dashboard.html?payment=failed');
+        }
 
-        if (decodedData.status === 'COMPLETE') {
+        const transaction_uuid = decodedData.transaction_uuid || '';
+        // Format: yv-<booking_id>-<timestamp>  → split on '-' and take index 1
+        const parts = transaction_uuid.split('-');
+        const booking_id = parts[1]; // yv | booking_id | timestamp
+
+        console.log('eSewa callback - transaction_uuid:', transaction_uuid, 'booking_id:', booking_id, 'status:', decodedData.status);
+
+        if (decodedData.status === 'COMPLETE' && booking_id) {
             await pool.query(
                 'UPDATE bookings SET payment_status = $1, status = $2 WHERE id = $3',
                 ['completed', 'paid', booking_id]
             );
 
             res.send(`
+        <!DOCTYPE html>
         <html>
-        <head><title>Payment Successful</title></head>
-        <body style="font-family: sans-serif; text-align: center; padding: 50px;">
-          <h2 style="color: green;">Payment Successful!</h2>
-          <p>Your eSewa payment was successful.</p>
-          <a href="http://localhost:3000/student-dashboard.html" style="text-decoration: none; padding: 10px 20px; background: #2e7d32; color: white; border-radius: 5px;">Go to Dashboard</a>
+        <head>
+          <title>Payment Successful</title>
+          <meta http-equiv="refresh" content="3;url=/student-dashboard.html">
+          <style>
+            body { font-family: sans-serif; text-align: center; padding: 50px; background: #0d0d2b; color: white; }
+            h2 { color: #2ecc71; }
+            .btn { display: inline-block; margin-top: 20px; padding: 12px 30px; background: #2e7d32; color: white; border-radius: 25px; text-decoration: none; font-weight: bold; }
+            p { color: #ccc; }
+          </style>
+        </head>
+        <body>
+          <h2>✅ Payment Successful!</h2>
+          <p>Your eSewa payment was successful. Redirecting to dashboard...</p>
+          <a href="/student-dashboard.html" class="btn">Go to Dashboard</a>
         </body>
         </html>
       `);
         } else {
-            res.send('Payment failed or pending.');
+            res.redirect('http://localhost:3000/student-dashboard.html?payment=failed');
         }
     } catch (err) {
         console.error('eSewa success callback error:', err);
-        res.status(500).send('Error processing eSewa callback');
+        res.redirect('http://localhost:3000/student-dashboard.html?payment=failed');
     }
 };
 
 exports.esewaFailure = async (req, res) => {
     res.send(`
+    <!DOCTYPE html>
     <html>
-    <head><title>Payment Failed</title></head>
-    <body style="font-family: sans-serif; text-align: center; padding: 50px;">
-      <h2 style="color: red;">Payment Failed!</h2>
-      <p>Your eSewa payment was cancelled or failed.</p>
-      <a href="http://localhost:3000/student-dashboard.html" style="text-decoration: none; padding: 10px 20px; background: #c62828; color: white; border-radius: 5px;">Return to Dashboard</a>
+    <head>
+      <title>Payment Failed</title>
+      <meta http-equiv="refresh" content="3;url=/student-dashboard.html">
+      <style>
+        body { font-family: sans-serif; text-align: center; padding: 50px; background: #0d0d2b; color: white; }
+        h2 { color: #e74c3c; }
+        .btn { display: inline-block; margin-top: 20px; padding: 12px 30px; background: #c62828; color: white; border-radius: 25px; text-decoration: none; font-weight: bold; }
+        p { color: #ccc; }
+      </style>
+    </head>
+    <body>
+      <h2>❌ Payment Failed!</h2>
+      <p>Your eSewa payment was cancelled or failed. Redirecting to dashboard...</p>
+      <a href="/student-dashboard.html" class="btn">Return to Dashboard</a>
     </body>
     </html>
   `);

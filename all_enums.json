@@ -1,0 +1,26 @@
+{
+  "user_role": [
+    "admin",
+    "instructor",
+    "student"
+  ],
+  "class_type": [
+    "Meditation",
+    "Reiki",
+    "Yoga"
+  ],
+  "class_mode": [
+    "Offline",
+    "Online"
+  ],
+  "booking_status": [
+    "paid",
+    "rescheduled",
+    "cancelled",
+    "booked"
+  ],
+  "payment_status": [
+    "completed",
+    "pending"
+  ]
+}

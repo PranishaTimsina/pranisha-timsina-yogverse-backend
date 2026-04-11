@@ -1,0 +1,1 @@
+[{"column_name":"id"},{"column_name":"student_id"},{"column_name":"class_id"},{"column_name":"status"},{"column_name":"payment_status"},{"column_name":"created_at"},{"column_name":"payment_method"},{"column_name":"zoom_meeting_link"},{"column_name":"zoom_meeting_id"}]

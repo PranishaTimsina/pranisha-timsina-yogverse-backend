@@ -7,7 +7,7 @@ const userController = require('../controllers/userController');
 router.get('/', authMiddleware, async (req, res) => {
     try {
         const result = await pool.query(
-            'SELECT id, name, email, role FROM users WHERE id != $1 ORDER BY name',
+            'SELECT id, name, email, role, status FROM users WHERE id != $1 ORDER BY name',
             [req.user.id]
         );
         res.json(result.rows);

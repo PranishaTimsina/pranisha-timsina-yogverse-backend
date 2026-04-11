@@ -30,6 +30,16 @@ exports.getClasses = async (req, res) => {
     }
 };
 
+exports.getInstructorClasses = async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM classes WHERE instructor_id = $1 ORDER BY date DESC, time DESC NULLS LAST', [req.user.id]);
+        res.json(result.rows);
+    } catch (err) {
+        console.error('Error getting instructor classes:', err);
+        res.status(500).json({ msg: 'Error getting your classes' });
+    }
+};
+
 exports.getClassById = async (req, res) => {
     const { id } = req.params;
     try {

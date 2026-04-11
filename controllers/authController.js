@@ -14,18 +14,40 @@ exports.register = async (req, res) => {
     return res.status(400).json({ msg: 'Invalid role' });
   }
 
+  let cvPath = null;
+  let photoPath = null;
+  let status = 'approved';
+
+  if (req.files) {
+      if (req.files.cv && req.files.cv.length > 0) cvPath = req.files.cv[0].filename;
+      if (req.files.photo && req.files.photo.length > 0) photoPath = req.files.photo[0].filename;
+  }
+
+  if (role === 'instructor') {
+      if (!cvPath) {
+          return res.status(400).json({ msg: 'CV is required for instructors' });
+      }
+      status = 'pending';
+  }
+
   try {
     const hashedPw = await bcrypt.hash(password, 10);
 
     const result = await pool.query(
-      'INSERT INTO users (email, password, role, name) VALUES ($1, $2, $3, $4) RETURNING id',
-      [email, hashedPw, role, name || null]
+      'INSERT INTO users (email, password, role, name, cv, photo, status) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id',
+      [email, hashedPw, role, name || null, cvPath, photoPath, status]
     );
 
     const userId = result.rows[0].id;
+    
+    // Don't issue token if pending. Or issue token but frontend handles it? Let's not log them in if pending.
+    if (status === 'pending') {
+        return res.status(201).json({ msg: 'Registration successful. Pending admin approval.', status, role, id: userId });
+    }
+
     const token = jwt.sign({ id: userId, role }, process.env.JWT_SECRET, { expiresIn: '1h' });
 
-    res.status(201).json({ token, role, id: userId });
+    res.status(201).json({ token, role, id: userId, status });
   } catch (err) {
     console.error('REGISTER ERROR DETAILS:', {
       message: err.message,
@@ -52,13 +74,24 @@ exports.login = async (req, res) => {
     }
 
     const user = result.rows[0];
+
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ msg: 'Invalid credentials' });
     }
 
+    if (user.status === 'pending') {
+      return res.status(403).json({ msg: 'Your account is pending admin approval' });
+    }
+    if (user.status === 'rejected') {
+      return res.status(403).json({ msg: 'Your account application was rejected' });
+    }
+    if (user.status === 'inactive') {
+      return res.status(403).json({ msg: 'Your account is inactive' });
+    }
+
     const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1h' });
-    res.json({ token, role: user.role, id: user.id });
+    res.json({ token, role: user.role, id: user.id, status: user.status });
   } catch (err) {
     console.error('LOGIN ERROR:', err.message, err.stack);
     res.status(500).json({ msg: 'Server error', error: err.message });
